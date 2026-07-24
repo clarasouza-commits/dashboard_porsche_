@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porsche Analytics Dashboard</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        porsche: {
+                            red: '#D5001C',
+                            black: '#000000',
+                            dark: '#191919',
+                            gray: '#E5E5E5',
+                            light: '#F8F9FA'
+                        }
+                    },
+                    boxShadow: {
+                        'premium': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #F8F9FA;
+            color: #000000;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Minimalist scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D5001C; 
+        }
+
+        .porsche-card {
+            background: #ffffff;
+            border: 1px solid #E5E5E5;
+            transition: all 0.3s ease;
+        }
+        .porsche-card:hover {
+            border-color: #191919;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .porsche-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1em;
+            background-color: #111111;
+            border: 1px solid #333333;
+            color: white;
+            border-radius: 0;
+            transition: border-color 0.2s ease;
+        }
+        .porsche-select:focus {
+            border-color: #D5001C;
+            outline: none;
+        }
+        .porsche-select option {
+            background-color: #111111;
+            color: white;
+        }
+
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        .animate-fade-in { animation: fadeIn 0.6s ease forwards; }
+
+        /* Estilos do Relatório Gerencial da IA */
+        #aiContent h3 {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #000000;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            border-left: 2px solid #D5001C;
+            padding-left: 10px;
+        }
+        #aiContent p {
+            font-size: 14px;
+            color: #4B4B4B;
+            line-height: 1.7;
+            margin-bottom: 1rem;
+        }
+        #aiContent ul {
+            list-style-type: none;
+            padding-left: 0;
+            margin-bottom: 1.5rem;
+        }
+        #aiContent li {
+            font-size: 14px;
+            color: #4B4B4B;
+            margin-bottom: 0.75rem;
+            padding-left: 1.25rem;
+            position: relative;
+            line-height: 1.6;
+        }
+        #aiContent li::before {
+            content: "■";
+            color: #D5001C;
+            font-size: 8px;
+            position: absolute;
+            left: 0;
+            top: 7px;
+        }
+        #aiContent strong {
+            color: #000000;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="flex h-screen w-full bg-[#F8F9FA] overflow-hidden font-sans text-[#000000]">
+
+    <aside class="w-72 bg-[#000000] text-white flex flex-col z-10 flex-shrink-0">
+        <div class="h-16 flex items-center justify-between px-6 border-b border-[#333333]">
+            <h2 class="text-xs font-bold uppercase tracking-widest flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-[#D5001C]"></i> Filtros
+            </h2>
+            <button onclick="resetFilters()" class="text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-white transition flex items-center gap-1">
+                <i class="fa-solid fa-rotate-left"></i> Limpar
+            </button>
+        </div>
+        
+        <div class="p-6 flex flex-col gap-6 overflow-y-auto">
+            <div class="flex flex-col space-y-2">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Família</label>
+                <select id="filterPorscheModel" onchange="applyFilters()" class="porsche-select w-full text-sm px-3 py-2.5 cursor-pointer">
+                    <option value="all">Todas as Famílias</option>
+                </select>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Modelo Específico</label>
+                <select id="filterModel" onchange="applyFilters()" class="porsche-select w-full text-sm px-3 py-2.5 cursor-pointer">
+                    <option value="all">Todos os Modelos</option>
+                </select>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Cidade</label>
+                <select id="filterCity" onchange="applyFilters()" class="porsche-select w-full text-sm px-3 py-2.5 cursor-pointer">
+                    <option value="all">Todas as Cidades</option>
+                </select>
+            </div>
+            <div class="flex flex-col space-y-2">
+                <label class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Pagamento</label>
+                <select id="filterPayMethod" onchange="applyFilters()" class="porsche-select w-full text-sm px-3 py-2.5 cursor-pointer">
+                    <option value="all">Todos os Métodos</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="mt-auto p-6 border-t border-[#333333]">
+            <img src="https://upload.wikimedia.org/wikipedia/en/thumb/e/ef/Porsche_wordmark.svg/2560px-Porsche_wordmark.svg.png" alt="Porsche" class="h-3.5 filter invert opacity-90 hover:opacity-100 transition cursor-pointer">
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col overflow-hidden h-full">
+        
+        <header class="bg-white h-16 flex items-center justify-between px-8 flex-shrink-0 border-b border-[#E5E5E5]">
+            <div class="flex items-center space-x-4">
+                <h1 class="text-lg font-bold tracking-widest uppercase text-[#000000]">Analytics</h1>
+                <span class="text-gray-400 text-xs pl-4 border-l border-gray-300 flex items-center gap-2 uppercase tracking-wider">
+                    Planilha_Porsche_Tratada.xlsx
+                </span>
+            </div>
+            <div class="flex items-center space-x-6 text-[11px] font-bold uppercase tracking-widest text-[#191919]">
+                <button onclick="generateAIInsights()" class="text-[#D5001C] hover:text-[#9e0015] transition flex items-center gap-2 bg-[#F8F9FA] px-3 py-1.5 border border-[#E5E5E5] hover:border-[#D5001C]">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> AI Insights
+                </button>
+                <button class="hover:text-[#D5001C] transition flex items-center gap-2"><i class="fa-solid fa-rotate-right text-sm"></i> Atualizar</button>
+                <button class="hover:text-[#D5001C] transition flex items-center gap-2"><i class="fa-solid fa-download text-sm"></i> Exportar</button>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-8 flex flex-col gap-6">
+            
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                <div class="porsche-card p-6 flex flex-col group relative">
+                    <div class="w-full h-1 bg-[#D5001C] absolute top-0 left-0 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
+                    <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-4">Total de Veículos</h3>
+                    <div class="flex items-end justify-between">
+                        <p id="kpiTotalCars" class="text-4xl font-light text-[#000000]">0</p>
+                        <i class="fa-solid fa-car-side text-gray-200 text-2xl group-hover:text-[#D5001C] transition-colors duration-300"></i>
+                    </div>
+                </div>
+                
+                <div class="porsche-card p-6 flex flex-col group relative">
+                    <div class="w-full h-1 bg-[#D5001C] absolute top-0 left-0 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
+                    <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-4">Volume de Vendas</h3>
+                    <div class="flex items-end justify-between">
+                        <p id="kpiTotalRevenue" class="text-3xl font-light text-[#000000]">R$ 0</p>
+                        <i class="fa-solid fa-brazilian-real-sign text-gray-200 text-2xl group-hover:text-[#D5001C] transition-colors duration-300"></i>
+                    </div>
+                </div>
+
+                <div class="porsche-card p-6 flex flex-col group relative">
+                    <div class="w-full h-1 bg-[#D5001C] absolute top-0 left-0 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
+                    <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-4">Principal Praça</h3>
+                    <div class="flex items-end justify-between">
+                        <p id="kpiTopCity" class="text-2xl font-bold text-[#000000] truncate">-</p>
+                        <i class="fa-solid fa-map-location-dot text-gray-200 text-2xl group-hover:text-[#D5001C] transition-colors duration-300"></i>
+                    </div>
+                </div>
+
+                <div class="porsche-card p-6 flex flex-col group relative">
+                    <div class="w-full h-1 bg-[#D5001C] absolute top-0 left-0 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
+                    <h3 class="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-4">Modelo Mais Vendido</h3>
+                    <div class="flex items-end justify-between">
+                        <p id="kpiTopModel" class="text-2xl font-bold text-[#000000] truncate">-</p>
+                        <i class="fa-solid fa-trophy text-gray-200 text-2xl group-hover:text-[#D5001C] transition-colors duration-300"></i>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 xl:grid-cols-3 gap-6 h-[400px]">
+                <div class="porsche-card xl:col-span-2 flex flex-col">
+                    <div class="px-6 py-5 border-b border-[#E5E5E5]">
+                        <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#000000]">Principais Modelos por Cidade</h3>
+                    </div>
+                    <div class="flex-1 p-6 relative w-full h-full">
+                        <canvas id="chartModelsByCity"></canvas>
+                    </div>
+                </div>
+
+                <div class="porsche-card flex flex-col">
+                    <div class="px-6 py-5 border-b border-[#E5E5E5]">
+                        <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#000000]">Market Share por Modelo</h3>
+                    </div>
+                    <div class="flex-1 p-6 relative w-full h-full flex items-center justify-center">
+                        <canvas id="chartPopularity"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section class="grid grid-cols-1 xl:grid-cols-2 gap-6 h-[350px]">
+                <div class="porsche-card flex flex-col">
+                    <div class="px-6 py-5 border-b border-[#E5E5E5]">
+                        <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#000000]">Evolução: Ano do Modelo x Período</h3>
+                    </div>
+                    <div class="flex-1 p-6 relative w-full h-full">
+                        <canvas id="chartYearTrend"></canvas>
+                    </div>
+                </div>
+
+                <div class="porsche-card flex flex-col">
+                    <div class="px-6 py-5 border-b border-[#E5E5E5]">
+                        <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#000000]">Receita por Período</h3>
+                    </div>
+                    <div class="flex-1 p-6 relative w-full h-full">
+                        <canvas id="chartSalesEvolution"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <div class="mt-4 mb-2 flex items-center justify-between">
+                <h3 class="text-[11px] font-bold uppercase tracking-widest text-[#000000] border-l-2 border-[#D5001C] pl-3">Market Insights: Modelos Mais Populares por Cidade</h3>
+            </div>
+            <section id="cityInsightsGrid" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-4 gap-6 pb-6">
+                <!-- Os cartões de insights serão gerados aqui pelo JavaScript -->
+            </section>
+            
+        </main>
+    </div>
+
+    <div id="aiModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="bg-white border border-[#333333] w-full max-w-4xl max-h-[90vh] overflow-y-auto p-10 relative shadow-2xl flex flex-col">
+            <button onclick="closeAIModal()" class="absolute top-6 right-6 text-gray-400 hover:text-[#D5001C] transition"><i class="fa-solid fa-xmark text-2xl"></i></button>
+            <h2 class="text-[10px] font-bold uppercase tracking-widest text-gray-400 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-robot text-[#D5001C]"></i> Porsche Executive AI
+            </h2>
+            <h3 class="text-3xl font-light text-black mb-6 uppercase tracking-wider">Relatório Estratégico</h3>
+            
+            <div class="w-12 h-1 bg-[#D5001C] mb-6"></div>
+            
+            <div id="aiContent" class="w-full flex-1 flex flex-col justify-center">
+                <!-- LLM response will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#757575';
+        Chart.defaults.scale.grid.color = '#F0F0F0';
+        Chart.defaults.plugins.tooltip.backgroundColor = '#000000';
+        Chart.defaults.plugins.tooltip.titleFont.family = "'Inter', sans-serif";
+        Chart.defaults.plugins.tooltip.titleFont.weight = 'bold';
+        Chart.defaults.plugins.tooltip.padding = 12;
+        Chart.defaults.plugins.tooltip.cornerRadius = 0; /* Bordas afiadas estilo Porsche */
+        Chart.defaults.plugins.tooltip.displayColors = true;
+
+        // Variáveis Globais
+        let rawData = [];
+        let filteredData = [];
+        let charts = {};
+
+        // Cores institucionais para gráficos
+        const colorPalette = {
+            red: '#D5001C',
+            black: '#191919',
+            darkGray: '#4B4B4B',
+            midGray: '#8A8A8A',
+            lightGray: '#C4C4C4',
+            silver: '#E5E5E5'
+        };
+        const arrayColors = [colorPalette.red, colorPalette.black, colorPalette.darkGray, colorPalette.midGray, colorPalette.lightGray];
+
+        // 1. Gerador de Dados Mock (Simulando leitura do Excel 'Planilha_Porsche_Tratada.xlsx')
+        function generateMockData() {
+            const cities = ['São Paulo', 'Rio de Janeiro', 'Curitiba', 'Belo Horizonte', 'Brasília', 'Goiânia', 'Porto Alegre'];
+            const porscheModels = ['911', 'Taycan', 'Macan', 'Cayenne', 'Panamera'];
+            const modelsMapping = {
+                '911': [{name: 'Carrera S', price: 1200000}, {name: 'Carrera GTS', price: 1400000}, {name: 'Turbo S', price: 1900000}, {name: 'GT3 RS', price: 2500000}],
+                'Taycan': [{name: '4S', price: 800000}, {name: 'Turbo', price: 1100000}, {name: 'Cross Turismo', price: 950000}],
+                'Macan': [{name: 'Macan T', price: 550000}, {name: 'Macan GTS', price: 750000}],
+                'Cayenne': [{name: 'E-Hybrid', price: 850000}, {name: 'Turbo E-Hybrid', price: 1300000}],
+                'Panamera': [{name: '4 E-Hybrid', price: 900000}, {name: 'GTS', price: 1250000}]
+            };
+            const payMethods = ['Financiamento', 'À Vista', 'Consórcio', 'Leasing'];
+            const modelYears = [2022, 2023, 2024, 2025];
+            const quarters = ['2023-Q1', '2023-Q2', '2023-Q3', '2023-Q4', '2024-Q1', '2024-Q2', '2024-Q3'];
+
+            const data = [];
+            for (let i = 0; i < 1200; i++) {
+                const family = porscheModels[Math.floor(Math.random() * porscheModels.length)];
+                const specificModel = modelsMapping[family][Math.floor(Math.random() * modelsMapping[family].length)];
+                
+                data.push({
+                    id: i + 1,
+                    porscheModel: family,
+                    model: specificModel.name,
+                    city: cities[Math.floor(Math.random() * cities.length)],
+                    payMethod: payMethods[Math.floor(Math.random() * payMethods.length)],
+                    modelYear: modelYears[Math.floor(Math.random() * modelYears.length)],
+                    quarter: quarters[Math.floor(Math.random() * quarters.length)],
+                    price: specificModel.price * (1 + (Math.random() * 0.1 - 0.05)) // Variação de preço
+                });
+            }
+            return data;
+        }
+
+        // 2. Inicialização e Filtros
+        function initDashboard() {
+            rawData = generateMockData();
+            filteredData = [...rawData];
+            
+            populateFilters();
+            updateDashboard();
+        }
+
+        function populateFilters() {
+            const getUnique = (key) => [...new Set(rawData.map(item => item[key]))].sort();
+            
+            const fillSelect = (id, options) => {
+                const select = document.getElementById(id);
+                // Keep the first option ("Todos...")
+                select.innerHTML = select.options[0].outerHTML;
+                options.forEach(opt => {
+                    const el = document.createElement('option');
+                    el.value = opt;
+                    el.innerText = opt;
+                    select.appendChild(el);
+                });
+            };
+
+            fillSelect('filterPorscheModel', getUnique('porscheModel'));
+            fillSelect('filterModel', getUnique('model'));
+            fillSelect('filterCity', getUnique('city'));
+            fillSelect('filterPayMethod', getUnique('payMethod'));
+        }
+
+        function applyFilters() {
+            const porscheModel = document.getElementById('filterPorscheModel').value;
+            const model = document.getElementById('filterModel').value;
+            const city = document.getElementById('filterCity').value;
+            const payMethod = document.getElementById('filterPayMethod').value;
+
+            filteredData = rawData.filter(item => {
+                let match = true;
+                if (porscheModel !== 'all' && item.porscheModel !== porscheModel) match = false;
+                if (model !== 'all' && item.model !== model) match = false;
+                if (city !== 'all' && item.city !== city) match = false;
+                if (payMethod !== 'all' && item.payMethod !== payMethod) match = false;
+                return match;
+            });
+
+            updateDashboard();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterPorscheModel').value = 'all';
+            document.getElementById('filterModel').value = 'all';
+            document.getElementById('filterCity').value = 'all';
+            document.getElementById('filterPayMethod').value = 'all';
+            applyFilters();
+        }
+
+        // 3. Atualização de Interface (KPIs)
+        function updateDashboard() {
+            updateKPIs();
+            renderChartModelsByCity();
+            renderChartYearTrend();
+            renderChartPopularity();
+            renderChartSalesEvolution();
+            renderCityInsights();
+        }
+
+        function updateKPIs() {
+            if (filteredData.length === 0) {
+                document.getElementById('kpiTotalCars').innerText = '0';
+                document.getElementById('kpiTotalRevenue').innerText = 'R$ 0';
+                document.getElementById('kpiTopCity').innerText = '-';
+                document.getElementById('kpiTopModel').innerText = '-';
+                return;
+            }
+
+            // Total
+            document.getElementById('kpiTotalCars').innerText = filteredData.length.toLocaleString('pt-BR');
+
+            // Revenue
+            const revenue = filteredData.reduce((acc, curr) => acc + curr.price, 0);
+            document.getElementById('kpiTotalRevenue').innerText = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(revenue);
+
+            // Top City
+            const cityCounts = {};
+            filteredData.forEach(d => cityCounts[d.city] = (cityCounts[d.city] || 0) + 1);
+            const topCity = Object.keys(cityCounts).reduce((a, b) => cityCounts[a] > cityCounts[b] ? a : b);
+            document.getElementById('kpiTopCity').innerText = topCity;
+
+            // Top Model
+            const modelCounts = {};
+            filteredData.forEach(d => {
+                const fullName = `${d.porscheModel} ${d.model}`;
+                modelCounts[fullName] = (modelCounts[fullName] || 0) + 1;
+            });
+            const topModel = Object.keys(modelCounts).reduce((a, b) => modelCounts[a] > modelCounts[b] ? a : b);
+            document.getElementById('kpiTopModel').innerText = topModel;
+        }
+
+        // 4. Renderização dos Gráficos em Canvas
+
+        // Chart 1: Principais Modelos por Cidade
+        function renderChartModelsByCity() {
+            const ctx = document.getElementById('chartModelsByCity').getContext('2d');
+            if (charts.modelsByCity) charts.modelsByCity.destroy();
+
+            // Preparar dados: Cidades x PorscheModel
+            const cities = [...new Set(filteredData.map(d => d.city))].sort();
+            const models = [...new Set(filteredData.map(d => d.porscheModel))].sort();
+
+            const datasets = models.map((modelName, index) => {
+                const data = cities.map(city => {
+                    return filteredData.filter(d => d.city === city && d.porscheModel === modelName).length;
+                });
+                return {
+                    label: modelName,
+                    data: data,
+                    backgroundColor: arrayColors[index % arrayColors.length],
+                    borderRadius: 0, /* Barras retas - Estilo Power BI */
+                    borderWidth: 0,
+                    barPercentage: 0.8,
+                    categoryPercentage: 0.9
+                };
+            });
+
+            charts.modelsByCity = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: cities,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', align: 'start', labels: { usePointStyle: true, boxWidth: 6, font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { stacked: false, grid: { display: false } },
+                        y: { beginAtZero: true, grid: { color: '#edebe9' } }
+                    }
+                }
+            });
+        }
+
+        // Chart 2: Ano de Modelo que saiu por período
+        function renderChartYearTrend() {
+            const ctx = document.getElementById('chartYearTrend').getContext('2d');
+            if (charts.yearTrend) charts.yearTrend.destroy();
+
+            const quarters = [...new Set(filteredData.map(d => d.quarter))].sort();
+            const years = [...new Set(filteredData.map(d => d.modelYear))].sort((a,b)=>b-a); 
+
+            const datasets = years.map((year, index) => {
+                const data = quarters.map(q => {
+                    return filteredData.filter(d => d.quarter === q && d.modelYear === year).length;
+                });
+                return {
+                    label: `Model Year ${year}`,
+                    data: data,
+                    borderColor: arrayColors[index % arrayColors.length],
+                    backgroundColor: arrayColors[index % arrayColors.length] + '20',
+                    borderWidth: 2,
+                    fill: false, /* Removendo preenchimento para visual corporativo */
+                    tension: 0, /* Curvas retas - Estilo BI */
+                    pointBackgroundColor: arrayColors[index % arrayColors.length],
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 1,
+                    pointRadius: 3,
+                    pointHoverRadius: 5
+                };
+            });
+
+            charts.yearTrend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: quarters,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { position: 'top', align: 'start', labels: { usePointStyle: true, boxWidth: 6, font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, grid: { color: '#edebe9' } }
+                    }
+                }
+            });
+        }
+
+        // Chart 3: Insights de Carros Populares
+        function renderChartPopularity() {
+            const ctx = document.getElementById('chartPopularity').getContext('2d');
+            if (charts.popularity) charts.popularity.destroy();
+
+            // Agrupar por PorscheModel (família)
+            const modelCounts = {};
+            filteredData.forEach(d => {
+                modelCounts[d.porscheModel] = (modelCounts[d.porscheModel] || 0) + 1;
+            });
+
+            const labels = Object.keys(modelCounts);
+            const data = Object.values(modelCounts);
+
+            const bgColors = [
+                colorPalette.red,
+                colorPalette.black,
+                colorPalette.darkGray,
+                colorPalette.midGray,
+                colorPalette.lightGray
+            ];
+
+            charts.popularity = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: bgColors,
+                        borderWidth: 1,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%', /* Espessura padrão Power BI */
+                    plugins: {
+                        legend: { position: 'right', labels: { usePointStyle: true, padding: 15, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) label += ': ';
+                                    const total = context.chart._metasets[context.datasetIndex].total;
+                                    const value = context.raw;
+                                    const percentage = Math.round((value / total) * 100) + '%';
+                                    return label + value + ' un (' + percentage + ')';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Chart 4: Evolução de Vendas (Receita)
+        function renderChartSalesEvolution() {
+            const ctx = document.getElementById('chartSalesEvolution').getContext('2d');
+            if (charts.salesEvolution) charts.salesEvolution.destroy();
+
+            const quarters = [...new Set(filteredData.map(d => d.quarter))].sort();
+            
+            const revenueData = quarters.map(q => {
+                return filteredData.filter(d => d.quarter === q).reduce((sum, curr) => sum + curr.price, 0);
+            });
+
+            charts.salesEvolution = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: quarters,
+                    datasets: [{
+                        label: 'Receita Total',
+                        data: revenueData,
+                        borderColor: colorPalette.black,
+                        backgroundColor: 'rgba(25, 25, 25, 0.05)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4, /* Linha levemente curvada para contraste de estilo */
+                        pointBackgroundColor: colorPalette.red,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: { display: false }, /* Oculta a legenda pois já está no título */
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(context.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { color: '#edebe9' },
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + (value / 1000000).toFixed(1) + 'M'; // Formata em Milhões
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 5. Renderização de Insights por Cidade
+        function renderCityInsights() {
+            const container = document.getElementById('cityInsightsGrid');
+            container.innerHTML = '';
+
+            if (filteredData.length === 0) {
+                container.innerHTML = '<p class="text-[11px] text-gray-400 uppercase tracking-widest col-span-full">Nenhum dado disponível para os filtros atuais.</p>';
+                return;
+            }
+
+            // Agrupar dados por cidade e contar os modelos
+            const cityData = {};
+            filteredData.forEach(d => {
+                if (!cityData[d.city]) cityData[d.city] = {};
+                const modelName = `${d.porscheModel} ${d.model}`;
+                cityData[d.city][modelName] = (cityData[d.city][modelName] || 0) + 1;
+            });
+
+            const cities = Object.keys(cityData).sort();
+            
+            cities.forEach(city => {
+                const models = cityData[city];
+                
+                // Encontrar o modelo com a maior contagem nesta cidade
+                const topModel = Object.keys(models).reduce((a, b) => models[a] > models[b] ? a : b);
+                const count = models[topModel];
+
+                // Criar o cartão estilizado
+                const cardHTML = `
+                    <div class="porsche-card p-5 flex flex-col group relative animate-fade-in bg-white">
+                        <div class="w-full h-1 bg-[#D5001C] absolute top-0 left-0 scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-300"></div>
+                        <h4 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-location-dot text-[#D5001C]"></i> ${city}
+                        </h4>
+                        <p class="text-[15px] font-bold text-[#000000] truncate" title="${topModel}">${topModel}</p>
+                        <div class="mt-4 pt-3 border-t border-[#E5E5E5] flex justify-between items-center">
+                            <span class="text-[10px] text-gray-400 uppercase tracking-wider">Volume Maior</span>
+                            <span class="text-sm font-bold text-[#191919]">${count} un</span>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            });
+        }
+
+        // Iniciar aplicação quando DOM carregar
+        window.onload = initDashboard;
+
+        // ==========================================
+        // Integração com Gemini API para AI Insights
+        // ==========================================
+        
+        const apiKey = ""; // A chave será providenciada em tempo de execução pela plataforma
+
+        function openAIModal() {
+            const modal = document.getElementById('aiModal');
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+        }
+
+        function closeAIModal() {
+            const modal = document.getElementById('aiModal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        async function generateAIInsights() {
+            openAIModal();
+            const contentDiv = document.getElementById('aiContent');
+            contentDiv.innerHTML = `
+                <div class="flex items-center gap-3 text-[#191919] font-medium tracking-wide mt-10">
+                    <i class="fa-solid fa-circle-notch fa-spin text-[#D5001C] text-xl"></i> 
+                    Processando projeções e formulando decisões estratégicas...
+                </div>
+            `;
+
+            if (filteredData.length === 0) {
+                contentDiv.innerHTML = '<p class="text-[#D5001C] mt-10">Não há dados suficientes nos filtros atuais para gerar uma análise gerencial.</p>';
+                return;
+            }
+
+            // Coletar dados resumidos da tela atual
+            const totalCars = document.getElementById('kpiTotalCars').innerText;
+            const totalRevenue = document.getElementById('kpiTotalRevenue').innerText;
+            const topCity = document.getElementById('kpiTopCity').innerText;
+            const topModel = document.getElementById('kpiTopModel').innerText;
+            
+            // Descobrir método de pagamento mais utilizado
+            const payCounts = {};
+            filteredData.forEach(d => payCounts[d.payMethod] = (payCounts[d.payMethod] || 0) + 1);
+            const topPayMethod = Object.keys(payCounts).reduce((a, b) => payCounts[a] > payCounts[b] ? a : b);
+            
+            // Evolução Trimestral
+            const quarters = [...new Set(filteredData.map(d => d.quarter))].sort();
+            const revenueByQuarter = quarters.map(q => {
+                return {
+                    trimestre: q,
+                    receita: filteredData.filter(d => d.quarter === q).reduce((sum, curr) => sum + curr.price, 0)
+                };
+            });
+
+            // Prompt otimizado para o Gemini gerar um relatório estruturado
+            const prompt = `
+                Atue como um Consultor Estratégico e Analista de Dados Sênior da Porsche Brasil. 
+                Analise o seguinte cenário atual de vendas (focado na segmentação visualizada agora):
+                
+                - Veículos Vendidos: ${totalCars}
+                - Receita Total Gerada: ${totalRevenue}
+                - Principal Praça de Vendas (Cidade): ${topCity}
+                - Modelo de Maior Sucesso: ${topModel}
+                - Método de Pagamento Predominante: ${topPayMethod}
+                - Curva de Receita Trimestral: ${JSON.stringify(revenueByQuarter)}
+
+                Tarefa: Crie um relatório gerencial focado em 3 eixos. O formato da resposta DEVE SER EXATAMENTE em código HTML básico, usando as tags <h3>, <p>, <ul> e <li>. Não inclua blocos de código Markdown (\`\`\`html).
+                
+                Estrutura OBRIGATÓRIA da resposta:
+                <h3>1. Interpretação de Dados</h3>
+                <p>[Sua leitura executiva e precisa do cenário atual correlacionando a praça principal, o modelo campeão e a forma de pagamento preferida.]</p>
+                
+                <h3>2. Projeções e Tendências</h3>
+                <p>[Sua previsão para os próximos meses baseada unicamente na curva de crescimento ou queda mostrada nos dados trimestrais fornecidos.]</p>
+                
+                <h3>3. Tomada de Decisão (Actionable Insights)</h3>
+                <ul>
+                    <li><strong>[Área de Foco 1]:</strong> [Recomendação de ação estratégica clara para a equipe de vendas ou marketing.]</li>
+                    <li><strong>[Área de Foco 2]:</strong> [Segunda recomendação estratégica baseada no cenário para alavancar receita.]</li>
+                </ul>
+            `;
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: {
+                        parts: [{ text: "Você é um diretor de inteligência de mercado da Porsche. Suas análises são infalíveis, objetivas, focadas em lucros e usam tom corporativo de alto luxo." }]
+                    }
+                };
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0) {
+                    // Limpar formatação Markdown caso a IA ainda envie
+                    let text = result.candidates[0].content.parts[0].text;
+                    text = text.replace(/```html/g, '').replace(/```/g, '');
+                    contentDiv.innerHTML = `<div class="animate-fade-in w-full pb-10">${text}</div>`;
+                } else {
+                    contentDiv.innerHTML = '<p class="text-[#D5001C] mt-10">Não foi possível extrair insights neste momento. A inteligência artificial está temporariamente indisponível.</p>';
+                }
+
+            } catch (error) {
+                console.error("Erro na API Gemini:", error);
+                contentDiv.innerHTML = '<p class="text-[#D5001C] mt-10">Falha na conexão com os serviços analíticos da IA. Verifique as configurações de rede.</p>';
+            }
+        }
+
+    </script>
+</body>
+</html>
